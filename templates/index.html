@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="AI-powered plagiarism detection using Rabin-Karp and LCS algorithms. Compare two documents for exact phrase matches and structural similarity." />
+  <title>PlagiaScope — Advanced Plagiarism Detector</title>
+
+  <!-- Preconnect for Google Fonts performance -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+
+<body>
+  <!-- Loading Spinner Overlay -->
+  <div class="spinner-overlay" id="spinner-overlay" role="status" aria-live="polite">
+    <div class="spinner"></div>
+    <span class="spinner-text">Analyzing documents…</span>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toast-container" aria-live="assertive"></div>
+
+  <div class="page-wrapper">
+
+    <!-- ══════════════════════════════════════════
+         HEADER
+    ══════════════════════════════════════════ -->
+    <header>
+      <div class="header-badge">
+        <svg viewBox="0 0 24 24" fill="currentColor">
+          <path d="M9 3H5a2 2 0 00-2 2v4m6-6h10a2 2 0 012 2v4M9 3v18m0 0h10a2 2 0 002-2V9M9 21H5a2 2 0 01-2-2V9m0 0h18"/>
+        </svg>
+        Algorithm-Powered Detection
+      </div>
+      <h1>PlagiaScope</h1>
+      <p class="subtitle">Rabin-Karp exact matching &amp; LCS structural similarity — built from scratch</p>
+    </header>
+
+    <!-- ══════════════════════════════════════════
+         SECTION 1 — INPUT PANEL
+    ══════════════════════════════════════════ -->
+    <section id="input-section" aria-label="Document Input">
+      <div class="card">
+        <p class="card-title">Document Input</p>
+
+        <!-- Text areas -->
+        <div class="input-grid">
+          <div class="textarea-wrapper">
+            <label class="doc-label" for="doc1">
+              Document 1
+              <span class="word-count" id="wc1">0 words</span>
+            </label>
+            <textarea
+              id="doc1"
+              placeholder="Paste the source / original document here…"
+              spellcheck="false"
+              aria-label="Document 1 text input"
+            ></textarea>
+          </div>
+
+          <div class="textarea-wrapper">
+            <label class="doc-label" for="doc2">
+              Document 2
+              <span class="word-count" id="wc2">0 words</span>
+            </label>
+            <textarea
+              id="doc2"
+              placeholder="Paste the suspected / comparison document here…"
+              spellcheck="false"
+              aria-label="Document 2 text input"
+            ></textarea>
+          </div>
+        </div>
+
+        <!-- File Uploads -->
+        <div class="file-row">
+          <!-- File 1 -->
+          <label class="file-upload-label" for="file1" title="Upload Document 1 (.txt only, max 10 KB)">
+            <span class="file-icon">📄</span>
+            <span>Upload Document 1 <em style="font-style:normal;font-size:11px;color:var(--text-muted)">(.txt, max 10 KB)</em></span>
+            <span class="file-name-display" id="file1-name"></span>
+            <input type="file" id="file1" accept=".txt" aria-label="Upload Document 1" />
+          </label>
+
+          <!-- File 2 -->
+          <label class="file-upload-label" for="file2" title="Upload Document 2 (.txt only, max 10 KB)">
+            <span class="file-icon">📄</span>
+            <span>Upload Document 2 <em style="font-style:normal;font-size:11px;color:var(--text-muted)">(.txt, max 10 KB)</em></span>
+            <span class="file-name-display" id="file2-name"></span>
+            <input type="file" id="file2" accept=".txt" aria-label="Upload Document 2" />
+          </label>
+        </div>
+
+        <!-- Analyze Button -->
+        <div class="btn-analyze-wrapper">
+          <button id="btn-analyze" type="button" aria-label="Analyze documents for plagiarism">
+            ⚡&nbsp; Analyze Documents
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════════════════════════════════════
+         SECTION 2 — RESULTS DASHBOARD
+    ══════════════════════════════════════════ -->
+    <section id="results-section" aria-label="Analysis Results" aria-live="polite">
+
+      <div class="card" style="margin-bottom:20px;">
+        <p class="card-title">Analysis Dashboard</p>
+
+        <div class="dashboard-grid">
+
+          <!-- Circular Gauge -->
+          <div class="card gauge-card" style="background:var(--bg-elevated);border-color:#2a2a2a;">
+            <svg id="gauge-svg" width="260" height="260" viewBox="0 0 260 260"
+                 role="img" aria-label="Plagiarism score gauge"></svg>
+            <div class="gauge-score-label">
+              <div class="gauge-score-value" id="gauge-score-value" style="color:var(--accent)">—</div>
+              <div class="gauge-score-sub">Plagiarism Score</div>
+            </div>
+          </div>
+
+          <!-- Stats Column -->
+          <div class="stats-grid">
+            <div class="stats-row">
+              <!-- Exact Matches -->
+              <div class="stat-card">
+                <span class="stat-icon">🔍</span>
+                <div class="stat-value" id="stat-matches">—</div>
+                <div class="stat-label">Exact Matches Found</div>
+              </div>
+
+              <!-- LCS Length -->
+              <div class="stat-card">
+                <span class="stat-icon">🧬</span>
+                <div class="stat-value" id="stat-lcs-len">—</div>
+                <div class="stat-label">LCS Length (words)</div>
+              </div>
+
+              <!-- Verdict -->
+              <div class="stat-card">
+                <span class="stat-icon">⚖️</span>
+                <div class="stat-value" id="stat-verdict" style="font-size:16px;padding-top:4px;">—</div>
+                <div class="stat-label">Verdict</div>
+              </div>
+            </div>
+
+            <!-- LCS Collapsible -->
+            <div class="card lcs-card" style="background:var(--bg-elevated);border-color:#2a2a2a;">
+              <div class="lcs-header" id="lcs-header" role="button" aria-expanded="false" aria-controls="lcs-body" tabindex="0">
+                <p class="card-title" style="margin-bottom:0;">
+                  Longest Common Subsequence
+                </p>
+                <span class="lcs-toggle" id="lcs-toggle">▼</span>
+              </div>
+              <div class="lcs-body" id="lcs-body" role="region" aria-label="LCS content">
+                <pre class="lcs-content" id="lcs-content"></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Rabin-Karp Matches List -->
+      <div class="card" style="margin-bottom:20px;">
+        <p class="card-title">Rabin-Karp Exact Phrase Matches</p>
+        <div id="matches-list"></div>
+      </div>
+
+      <!-- ════════════════════════════════════════
+           SECTION 3 — DOCUMENT COMPARISON VIEW
+      ════════════════════════════════════════ -->
+      <div class="card">
+        <p class="card-title">Document Comparison View</p>
+
+        <div class="comparison-grid">
+          <!-- Document 1 Panel -->
+          <div class="doc-panel">
+            <div class="doc-panel-header">
+              <span>Document 1</span>
+              <span class="doc-panel-dot"></span>
+            </div>
+            <div class="doc-panel-body" id="doc1-panel" aria-label="Document 1 highlighted"></div>
+          </div>
+
+          <!-- Document 2 Panel -->
+          <div class="doc-panel">
+            <div class="doc-panel-header">
+              <span>Document 2</span>
+              <span class="doc-panel-dot"></span>
+            </div>
+            <div class="doc-panel-body" id="doc2-panel" aria-label="Document 2 highlighted"></div>
+          </div>
+        </div>
+
+        <!-- Legend -->
+        <div class="legend" role="legend" aria-label="Highlight legend">
+          <span class="legend-title">Legend</span>
+          <div class="legend-item">
+            <span class="legend-swatch rk"></span>
+            <span>Rabin-Karp Exact Match — identical phrase detected in both documents</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-swatch lcs"></span>
+            <span>LCS Subsequence — structurally similar words (may be paraphrased / reordered)</span>
+          </div>
+        </div>
+      </div>
+
+    </section>
+    <!-- end #results-section -->
+
+  </div>
+  <!-- end .page-wrapper -->
+
+  <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
